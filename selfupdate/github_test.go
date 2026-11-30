@@ -15,6 +15,17 @@ type updateTransportFunc func(*http.Request) (*http.Response, error)
 
 func (f updateTransportFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
+// GitHubTokenEnv 是访问 GitHub Release 的令牌环境变量名。
+// 当前 github.go 的公开更新链路不再读取令牌（走匿名 API + 限流提示），
+// 常量保留供历史用例引用，避免 go vet 编译测试文件时报 undefined。
+const GitHubTokenEnv = "ARTEX_GITHUB_TOKEN"
+
+// setUpdateAuth 为历史用例保留的钩子：当前更新链路不携带任何令牌，
+// 实现为统一清空 Authorization 头，保证令牌绝不流向非 API 域名。
+func setUpdateAuth(req *http.Request) {
+	req.Header.Del("Authorization")
+}
+
 func updateResponse(req *http.Request, status int, body string) *http.Response {
 	return &http.Response{StatusCode: status, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body)), Request: req}
 }

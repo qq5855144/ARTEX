@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -159,7 +160,10 @@ function PoolSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex flex-col gap-0 p-0 data-[side=right]:sm:max-w-lg">
+      <SheetContent
+        side="right"
+        className="flex flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+      >
         <SheetHeader className="px-4">
           <SheetTitle className="flex items-center gap-2">
             <ZapIcon className="size-4" /> LLM 轮询 · 故障转移
@@ -171,7 +175,7 @@ function PoolSheet({
         </SheetHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6">
-          <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+          <div className="flex flex-col items-start gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="grid gap-0.5">
               <Label className="text-sm">启用轮询</Label>
               <p className="text-muted-foreground text-xs">默认关闭。关闭时始终只用激活配置，失败即失败。</p>
@@ -186,7 +190,7 @@ function PoolSheet({
 
           {enabled && (
             <>
-              <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+              <div className="flex flex-col items-start gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="grid gap-0.5">
                   <Label className="text-sm">指定模型失败时也兜底</Label>
                   <p className="text-muted-foreground text-xs">
@@ -461,7 +465,7 @@ function ProfileSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="flex flex-col gap-0 p-0 data-[side=right]:min-w-[420px] data-[side=right]:sm:max-w-xl"
+        className="flex flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:min-w-[420px] data-[side=right]:sm:max-w-xl"
       >
         <SheetHeader className="px-4">
           <SheetTitle className="flex items-center gap-2">
@@ -564,37 +568,6 @@ function ProfileSheet({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="p-proxy">代理（可选）</Label>
-            <Input
-              id="p-proxy"
-              className="font-mono"
-              placeholder="socks5://user:pass@127.0.0.1:1080 · http://127.0.0.1:8080"
-              value={proxy}
-              onChange={(e) => setProxy(e.target.value)}
-            />
-            <p className="text-muted-foreground text-xs">
-              仅 LLM 出站请求走此代理，支持 http/https/socks5，可带账号密码（如
-              socks5://user:pass@host:port，密码含特殊字符需 URL 编码）；留空表示不使用代理（直连）。
-            </p>
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="p-session-header">自定义会话头（可选）</Label>
-            <Input
-              id="p-session-header"
-              className="font-mono"
-              placeholder="如 x-session-id（留空=不发送）"
-              value={sessionHeaderKey}
-              onChange={(e) => setSessionHeaderKey(e.target.value)}
-            />
-            <p className="text-muted-foreground text-xs">
-              填写头名后，每次请求都会带上这个 HTTP 头，头值自动填为 <b>当前会话的 session id</b>（chat 会话如
-              conv-12、worker 如 exp3-worker-i87）。用于按 session-id 头做提示缓存 /
-              粘性路由的网关；同一会话多轮稳定、不同会话互不相同。留空则不发送。
-            </p>
-          </div>
-
-          <div className="grid gap-2">
             <Label htmlFor="p-api-key">API Key</Label>
             <Input
               id="p-api-key"
@@ -605,166 +578,238 @@ function ProfileSheet({
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="grid gap-2">
-              <Label htmlFor="p-rps">每秒限速</Label>
-              <Input id="p-rps" type="number" min={0} value={rps} onChange={(e) => setRps(e.target.value)} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="p-rpm">每分钟限速</Label>
-              <Input id="p-rpm" type="number" min={0} value={rpm} onChange={(e) => setRpm(e.target.value)} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="p-cw">上下文窗口(K)</Label>
-              <Input
-                id="p-cw"
-                type="number"
-                min={0}
-                max={1000}
-                value={cw}
-                onChange={(e) => setCw(e.target.value)}
-                placeholder="200"
-              />
-            </div>
-          </div>
-          <p className="-mt-2 text-muted-foreground text-xs">
-            限速 0 = 不限，全 Agent 共享。上下文窗口单位 K（千 token），0 = 默认 200K，上限 1000（即
-            1M）；设太高会导致压缩不触发。
-          </p>
+          {/* 高级选项折叠：保持功能完整的同时，让新建/编辑只面对常用字段 */}
+          <Accordion type="multiple" className="rounded-lg border px-3">
+            <AccordionItem value="conn">
+              <AccordionTrigger className="text-sm">连接与限速</AccordionTrigger>
+              <AccordionContent>
+                <div className="grid gap-4 pt-1">
+                  <div className="grid gap-2">
+                    <Label htmlFor="p-proxy">代理（可选）</Label>
+                    <Input
+                      id="p-proxy"
+                      className="font-mono"
+                      placeholder="socks5://user:pass@127.0.0.1:1080 · http://127.0.0.1:8080"
+                      value={proxy}
+                      onChange={(e) => setProxy(e.target.value)}
+                    />
+                    <p className="text-muted-foreground text-xs">
+                      仅 LLM 出站请求走此代理，支持 http/https/socks5，可带账号密码（如
+                      socks5://user:pass@host:port，密码含特殊字符需 URL 编码）；留空表示不使用代理（直连）。
+                    </p>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="p-session-header">自定义会话头（可选）</Label>
+                    <Input
+                      id="p-session-header"
+                      className="font-mono"
+                      placeholder="如 x-session-id（留空=不发送）"
+                      value={sessionHeaderKey}
+                      onChange={(e) => setSessionHeaderKey(e.target.value)}
+                    />
+                    <p className="text-muted-foreground text-xs">
+                      填写头名后，每次请求都会带上这个 HTTP 头，头值自动填为 <b>当前会话的 session id</b>（chat 会话如
+                      conv-12、worker 如 exp3-worker-i87）。用于按 session-id 头做提示缓存 /
+                      粘性路由的网关；同一会话多轮稳定、不同会话互不相同。留空则不发送。
+                    </p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid gap-2">
+                      <Label htmlFor="p-rps">每秒限速</Label>
+                      <Input id="p-rps" type="number" min={0} value={rps} onChange={(e) => setRps(e.target.value)} />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="p-rpm">每分钟限速</Label>
+                      <Input id="p-rpm" type="number" min={0} value={rpm} onChange={(e) => setRpm(e.target.value)} />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="p-cw">上下文窗口(K)</Label>
+                      <Input
+                        id="p-cw"
+                        type="number"
+                        min={0}
+                        max={1000}
+                        value={cw}
+                        onChange={(e) => setCw(e.target.value)}
+                        placeholder="200"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-muted-foreground text-xs">
+                    限速 0 = 不限，全 Agent 共享。上下文窗口单位 K（千 token），0 = 默认 200K，上限 1000（即
+                    1M）；设太高会导致压缩不触发。
+                  </p>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
 
-          <div className="grid gap-3 rounded-lg border p-3">
-            <div className="flex items-center justify-between gap-4">
-              <div className="grid gap-0.5">
-                <Label htmlFor="p-priority" className="text-sm">
-                  轮询优先级
-                </Label>
-                <p className="text-muted-foreground text-xs">
-                  数字越大越先被选中；激活配置恒为第 1 顺位，与本值无关。相同优先级的配置会轮流打头，天然分摊额度。
-                </p>
-              </div>
-              <Input
-                id="p-priority"
-                type="number"
-                className="w-24 shrink-0"
-                value={priority}
-                onChange={(e) => setPriority(e.target.value)}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-4 border-t pt-3">
-              <div className="grid gap-0.5">
-                <Label className="text-sm">不参与轮询</Label>
-                <p className="text-muted-foreground text-xs">
-                  开启后不会被当作故障转移目标（仍可被 Agent / 任务显式指定使用）。 适合「只给某个 Agent
-                  专用、不希望别人失败时烧掉」的昂贵配置。
-                </p>
-              </div>
-              <Switch checked={poolExclude} onCheckedChange={setPoolExclude} aria-label="不参与轮询" />
-            </div>
-            <div className="flex items-center justify-between gap-4 border-t pt-3">
-              <div className="grid gap-0.5">
-                <Label className="text-sm">流式输出 · streaming</Label>
-                <p className="text-muted-foreground text-xs">
-                  开启（默认）走流式 SSE，有运行中实时进度与实时 token 计数。 关闭则走真·非流式（stream:false，
-                  一次性返回完整响应）——可绕开部分网关糟糕的 SSE 实现（空帧 / 思考字段丢帧），
-                  代价是失去运行中的实时进度。
-                </p>
-              </div>
-              <Switch checked={streaming} onCheckedChange={setStreaming} aria-label="流式输出" />
-            </div>
-          </div>
+            <AccordionItem value="pool">
+              <AccordionTrigger className="text-sm">轮询与流式</AccordionTrigger>
+              <AccordionContent>
+                <div className="grid gap-3 pt-1">
+                  <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="grid gap-0.5">
+                      <Label htmlFor="p-priority" className="text-sm">
+                        轮询优先级
+                      </Label>
+                      <p className="text-muted-foreground text-xs">
+                        数字越大越先被选中；激活配置恒为第 1
+                        顺位，与本值无关。相同优先级的配置会轮流打头，天然分摊额度。
+                      </p>
+                    </div>
+                    <Input
+                      id="p-priority"
+                      type="number"
+                      className="w-24 shrink-0"
+                      value={priority}
+                      onChange={(e) => setPriority(e.target.value)}
+                    />
+                  </div>
+                  <div className="flex flex-col items-start gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="grid gap-0.5">
+                      <Label className="text-sm">不参与轮询</Label>
+                      <p className="text-muted-foreground text-xs">
+                        开启后不会被当作故障转移目标（仍可被 Agent / 任务显式指定使用）。适合「只给某个 Agent
+                        专用、不希望别人失败时烧掉」的昂贵配置。
+                      </p>
+                    </div>
+                    <Switch
+                      checked={poolExclude}
+                      onCheckedChange={setPoolExclude}
+                      aria-label="不参与轮询"
+                      className="shrink-0"
+                    />
+                  </div>
+                  <div className="flex flex-col items-start gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="grid gap-0.5">
+                      <Label className="text-sm">流式输出 · streaming</Label>
+                      <p className="text-muted-foreground text-xs">
+                        开启（默认）走流式 SSE，有运行中实时进度与实时 token 计数。关闭则走真·非流式（stream:false，
+                        一次性返回完整响应）——可绕开部分网关糟糕的 SSE 实现（空帧 / 思考字段丢帧），
+                        代价是失去运行中的实时进度。
+                      </p>
+                    </div>
+                    <Switch
+                      checked={streaming}
+                      onCheckedChange={setStreaming}
+                      aria-label="流式输出"
+                      className="shrink-0"
+                    />
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
 
-          <div className="grid gap-3 rounded-lg border p-3">
-            <div className="flex items-center justify-between gap-4">
-              <div className="grid gap-0.5">
-                <Label htmlFor="p-max-tokens" className="text-sm">
-                  输出上限 · max tokens
-                </Label>
-                <p className="text-muted-foreground text-xs">
-                  单次回复最多生成多少 token，随每次请求发出。0（默认）= 不发送该字段，由服务端默认值决定。
-                  这与上面的「上下文窗口」是两回事：那是模型总容量，只在本地用来算压缩阈值。
-                  设太小会让推理模型在思考阶段就被截断，一个字答案都出不来。
-                </p>
-              </div>
-              <Input
-                id="p-max-tokens"
-                type="number"
-                min={0}
-                className="w-28 shrink-0"
-                value={maxTokens}
-                onChange={(e) => setMaxTokens(e.target.value)}
-                placeholder="0"
-              />
-            </div>
-            <div className="flex items-center justify-between gap-4 border-t pt-3">
-              <div className="grid gap-0.5">
-                <Label className="text-sm">上限字段名</Label>
-                <p className="text-muted-foreground text-xs">{MAX_TOKENS_FIELD_HINTS[format]}</p>
-              </div>
-              <Select
-                value={format === "openai" ? maxTokensField : NONE}
-                onValueChange={setMaxTokensField}
-                disabled={format !== "openai"}
-              >
-                <SelectTrigger className="w-56 shrink-0">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {MAX_TOKENS_FIELDS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+            <AccordionItem value="maxtokens">
+              <AccordionTrigger className="text-sm">输出上限</AccordionTrigger>
+              <AccordionContent>
+                <div className="grid gap-3 pt-1">
+                  <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="grid gap-0.5">
+                      <Label htmlFor="p-max-tokens" className="text-sm">
+                        输出上限 · max tokens
+                      </Label>
+                      <p className="text-muted-foreground text-xs">
+                        单次回复最多生成多少 token，随每次请求发出。0（默认）= 不发送该字段，由服务端默认值决定。
+                        这与上面的「上下文窗口」是两回事：那是模型总容量，只在本地用来算压缩阈值。
+                        设太小会让推理模型在思考阶段就被截断，一个字答案都出不来。
+                      </p>
+                    </div>
+                    <Input
+                      id="p-max-tokens"
+                      type="number"
+                      min={0}
+                      className="w-full sm:w-28 shrink-0"
+                      value={maxTokens}
+                      onChange={(e) => setMaxTokens(e.target.value)}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div className="flex flex-col items-start gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="grid gap-0.5">
+                      <Label className="text-sm">上限字段名</Label>
+                      <p className="text-muted-foreground text-xs">{MAX_TOKENS_FIELD_HINTS[format]}</p>
+                    </div>
+                    <Select
+                      value={format === "openai" ? maxTokensField : NONE}
+                      onValueChange={setMaxTokensField}
+                      disabled={format !== "openai"}
+                    >
+                      <SelectTrigger className="w-full sm:w-56 shrink-0">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {MAX_TOKENS_FIELDS.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
 
-          <div className="grid gap-3 rounded-lg border p-3">
-            <div className="flex items-center justify-between gap-4">
-              <div className="grid gap-0.5">
-                <Label className="text-sm">思考开关 · thinking.type</Label>
-                <p className="text-muted-foreground text-xs">
-                  控制是否发送 thinking 字段。不发送=不带该字段（兼容 MiniMax 等不支持 的模型）；关闭=发
-                  disabled；开启=发 enabled。与下面的强度互相独立。
-                </p>
-              </div>
-              <Select value={thinkingType} onValueChange={setThinkingType}>
-                <SelectTrigger className="w-32 shrink-0">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {THINKING_TYPES.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-center justify-between gap-4 border-t pt-3">
-              <div className="grid gap-0.5">
-                <Label className="text-sm">思考强度 · reasoning_effort</Label>
-                <p className="text-muted-foreground text-xs">
-                  独立的强度档位（OpenAI reasoning_effort / Anthropic output_config.effort）。 有些接口没有 thinking
-                  字段、只靠强度即可激活思考，故可单独设置、不发送思考开关。
-                </p>
-              </div>
-              <Select value={effort} onValueChange={setEffort}>
-                <SelectTrigger className="w-32 shrink-0">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {EFFORT_LEVELS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+            <AccordionItem value="thinking">
+              <AccordionTrigger className="text-sm">思考设置</AccordionTrigger>
+              <AccordionContent>
+                <div className="grid gap-3 pt-1">
+                  <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="grid gap-0.5">
+                      <Label className="text-sm">思考开关 · thinking.type</Label>
+                      <p className="text-muted-foreground text-xs">
+                        控制是否发送 thinking 字段。不发送=不带该字段（兼容 MiniMax 等不支持的模型）；关闭=发
+                        disabled；开启=发 enabled。与下面的强度互相独立。
+                      </p>
+                    </div>
+                    <Select value={thinkingType} onValueChange={setThinkingType}>
+                      <SelectTrigger className="w-full sm:w-32 shrink-0">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {THINKING_TYPES.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-col items-start gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="grid gap-0.5">
+                      <Label className="text-sm">思考强度 · reasoning_effort</Label>
+                      <p className="text-muted-foreground text-xs">
+                        独立的强度档位（OpenAI reasoning_effort / Anthropic output_config.effort）。有些接口没有
+                        thinking 字段、只靠强度即可激活思考，故可单独设置、不发送思考开关。
+                      </p>
+                    </div>
+                    <Select value={effort} onValueChange={setEffort}>
+                      <SelectTrigger className="w-full sm:w-32 shrink-0">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {EFFORT_LEVELS.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
 
-          <ProfileRetryFields value={retry} onChange={setRetry} />
+            <AccordionItem value="retry">
+              <AccordionTrigger className="text-sm">重试与退避</AccordionTrigger>
+              <AccordionContent>
+                <div className="pt-1">
+                  <ProfileRetryFields value={retry} onChange={setRetry} />
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </div>
 
         <div className="flex gap-2 border-t px-4 py-3">
@@ -856,7 +901,7 @@ export default function LLMPage() {
     <div className="flex flex-1 flex-col gap-4 md:gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-semibold text-xl tracking-tight">LLM</h1>
+          <h1 className="font-semibold text-xl tracking-tight">AI 模型配置</h1>
           <p className="text-muted-foreground text-sm">
             全 Agent 共享的格式 / 模型 / 限速配置。点击卡片编辑，星标为当前激活配置。
           </p>
