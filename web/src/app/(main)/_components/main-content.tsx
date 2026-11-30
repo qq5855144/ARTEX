@@ -66,7 +66,12 @@ export function MainContent({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-2">
             {version && (
-              <span className="font-medium text-muted-foreground text-xs tabular-nums">版本 · {version}</span>
+              <span
+                className="max-w-28 shrink truncate font-medium text-muted-foreground text-xs tabular-nums"
+                title={version}
+              >
+                版本 · {version.replace(/^ci-([0-9a-f]{7})[0-9a-f]+$/i, "ci-$1")}
+              </span>
             )}
             <UpdateBadge />
             <LayoutControls />
